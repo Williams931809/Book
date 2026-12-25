@@ -1,0 +1,17 @@
+PRAGMA foreign_keys=ON;
+CREATE TABLE settings(id INTEGER PRIMARY KEY CHECK(id=1), json TEXT NOT NULL);
+CREATE TABLE administrators(id TEXT PRIMARY KEY,email TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN ('owner','editor')),created_at INTEGER NOT NULL);
+CREATE TABLE sessions(hash TEXT PRIMARY KEY,admin_id TEXT NOT NULL REFERENCES administrators(id),expires INTEGER NOT NULL);
+CREATE TABLE customers(id TEXT PRIMARY KEY,email TEXT UNIQUE NOT NULL,name TEXT NOT NULL,phone TEXT);
+CREATE TABLE coupons(code TEXT PRIMARY KEY,kind TEXT NOT NULL CHECK(kind IN ('percent','fixed')),value INTEGER NOT NULL CHECK(value>0),max_uses INTEGER,starts INTEGER,ends INTEGER,enabled INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE orders(ref TEXT PRIMARY KEY,customer_id TEXT NOT NULL REFERENCES customers(id),name TEXT NOT NULL,email TEXT NOT NULL,phone TEXT,amount INTEGER NOT NULL CHECK(amount>0),currency TEXT NOT NULL DEFAULT 'NGN',status TEXT NOT NULL CHECK(status IN ('pending','paid','failed','cancelled')),created_at INTEGER NOT NULL,paid_at INTEGER,claim_hash TEXT NOT NULL,provider_id TEXT UNIQUE,checkout_url TEXT,book_key TEXT NOT NULL,coupon TEXT REFERENCES coupons(code),campaign TEXT NOT NULL DEFAULT '{}',conversion_claimed INTEGER NOT NULL DEFAULT 0,mode TEXT NOT NULL CHECK(mode IN ('test','live')));
+CREATE INDEX orders_status_created ON orders(status,created_at);
+CREATE TABLE payments(provider_id TEXT PRIMARY KEY,ref TEXT NOT NULL REFERENCES orders(ref),status TEXT NOT NULL,amount INTEGER NOT NULL,currency TEXT NOT NULL,verified_at INTEGER NOT NULL);
+CREATE TABLE download_tokens(hash TEXT PRIMARY KEY,ref TEXT NOT NULL REFERENCES orders(ref),expires INTEGER NOT NULL,remaining INTEGER NOT NULL DEFAULT 5);
+CREATE TABLE downloads(id TEXT PRIMARY KEY,ref TEXT NOT NULL REFERENCES orders(ref),downloaded_at INTEGER NOT NULL);
+CREATE TABLE recovery_tokens(hash TEXT PRIMARY KEY,email TEXT NOT NULL,expires INTEGER NOT NULL,used INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE reviews(id TEXT PRIMARY KEY,ref TEXT UNIQUE NOT NULL REFERENCES orders(ref),display_name TEXT NOT NULL,rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),body TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','hidden','rejected')),created_at INTEGER NOT NULL);
+CREATE TABLE audit_logs(id TEXT PRIMARY KEY,actor TEXT NOT NULL,action TEXT NOT NULL,created_at INTEGER NOT NULL);
+CREATE TABLE event_log(id TEXT PRIMARY KEY,visitor TEXT NOT NULL,event TEXT NOT NULL,created_at INTEGER NOT NULL,utm TEXT NOT NULL);
+CREATE TABLE rate_limits(key TEXT PRIMARY KEY,count INTEGER NOT NULL,expires INTEGER NOT NULL);
+CREATE TABLE email_jobs(ref TEXT PRIMARY KEY REFERENCES orders(ref),state TEXT NOT NULL DEFAULT 'queued',updated_at INTEGER NOT NULL);

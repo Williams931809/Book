@@ -1,0 +1,28 @@
+{
+  "name": "this-time-live-differently",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "check": "tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
+    "build:worker": "npm run build && node scripts/bundle-worker.mjs",
+    "test:journey": "npm run build:worker && node --test tests/journey.test.mjs"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tailwindcss": "^4.1.0",
+    "@tailwindcss/vite": "^4.1.0"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0",
+    "typescript": "^5.8.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@cloudflare/workers-types": "^4.20251201.0",
+    "@types/node": "^22.0.0"
+  }
+}

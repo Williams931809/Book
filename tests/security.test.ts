@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import{verifyTransaction,effectivePrice,discountPrice,hash,passwordHash,equal}from'../worker/security.ts';
+const order={ref:'TLD-test',amount:150000};
+const payment={id:123,status:'successful',currency:'NGN',tx_ref:order.ref,amount:1500};
+test('requires successful matching verified transaction',()=>{assert.equal(verifyTransaction(payment,order),true);for(const bad of [{status:'pending'},{amount:1499},{amount:1501},{currency:'USD'},{tx_ref:'another'},{id:'fake'}])assert.equal(verifyTransaction({...payment,...bad},order),false)});
+test('price calculates promotion window and discount',()=>{assert.equal(effectivePrice({regular:300000,promo:150000,promoEnabled:true}),150000);assert.equal(effectivePrice({regular:300000,promo:150000,promoEnabled:true,promoStart:'2099-01-01'}),300000);assert.equal(discountPrice(150000,{kind:'percent',value:10}),135000)});
+test('password hashing and comparison',async()=>{const p=await passwordHash('a-long-random-password');assert.ok(equal(p,await passwordHash('a-long-random-password',p.split(':')[0])));assert.ok(!equal(p,await passwordHash('incorrect-password',p.split(':')[0])));assert.notEqual(await hash('a'),await hash('b'))});
